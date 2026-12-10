@@ -13,6 +13,7 @@ struct ContentView: View {
     @AppStorage(appColorKey) private var appColor = AppColor.verde.rawValue
     @State private var tab = 0
     @State private var locked = true
+    @State private var turniSalaryShown: Double?
     @ObservedObject private var quick = QuickAddRouter.shared
 
     /// La spesa veloce si apre solo con l'app sbloccata e già configurata.
@@ -57,6 +58,7 @@ struct ContentView: View {
         .onOpenURL { url in
             if url.host == quickAddURL.host { quick.show = true }
             if url.host == eveningCheckURL.host { quick.evening = true }
+            if let v = turniSalaryAmount(from: url) { applyTurniSalary(v, ctx: ctx); turniSalaryShown = v }
         }
         .sheet(isPresented: quickShown) { QuickAddView() }
         .sheet(isPresented: eveningShown) {
@@ -65,6 +67,11 @@ struct ContentView: View {
                 // Si apre la spesa veloce dopo che il foglio si è chiuso.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { quick.show = true }
             }
+        }
+        .alert("Stipendio previsto da Turni", isPresented: Binding(get: { turniSalaryShown != nil }, set: { if !$0 { turniSalaryShown = nil } })) {
+            Button("OK") { turniSalaryShown = nil }
+        } message: {
+            Text("\(eur(turniSalaryShown ?? 0)) come prossimo stipendio. Lo vedi in Prossimi 30 giorni.")
         }
         .overlay { if lockOn && locked { LockView(unlock: authenticate) } }
         .onChange(of: phase) { _, p in

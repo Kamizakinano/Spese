@@ -26,6 +26,21 @@ final class Prossimi30Tests: XCTestCase {
         XCTAssertEqual(m.map(\.amount), [-28.60, -12.99, 1600])
     }
 
+    /// Stipendio stimato da Turni: arriva da spese://stipendio?importo=… e va al prossimo giorno di stipendio.
+    func testStipendioDaTurni() {
+        XCTAssertEqual(turniSalaryAmount(from: URL(string: "spese://stipendio?importo=1980,50")!), 1980.5)
+        XCTAssertNil(turniSalaryAmount(from: URL(string: "spese://stipendio?importo=zero")!))
+        XCTAssertNil(turniSalaryAmount(from: URL(string: "spese://sera")!))
+        let def = UserDefaults(suiteName: "prova-turni")!
+        def.removePersistentDomain(forName: "prova-turni")
+        def.set(1980.5, forKey: turniSalaryKey)
+        let a = Account(startDate: d(2026, 1, 1)); a.salaryDay = 10     // stipendio automatico spento
+        let m = plannedMoves(expenses: [], recurring: [], account: a, now: d(2026, 11, 20), defaults: def)
+        XCTAssertEqual(m.map(\.name), ["Stipendio previsto (da Turni)"])
+        XCTAssertEqual(m.first?.amount, 1980.5)
+        XCTAssertEqual(m.first.map { Calendar.current.startOfDay(for: $0.date) }, Calendar.current.startOfDay(for: d(2026, 12, 10)))
+    }
+
     func testPuntoPiuBassoEMassimoDaParte() {
         let now = d(2026, 10, 14)
         let moves = [PlannedMove(name: "Mutuo", date: d(2026, 10, 17), amount: -400, icon: ""),

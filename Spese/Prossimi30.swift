@@ -52,7 +52,8 @@ func nextMonthKey(_ key: String) -> String {
 
 /// Uscite ed entrate note dei prossimi `days` giorni: spese con data futura (carta), rate,
 /// spese ricorrenti e abbonamenti, stipendio automatico.
-func plannedMoves(expenses: [Expense], recurring: [Recurring], account: Account?, now: Date = Date(), days: Int = 30) -> [PlannedMove] {
+func plannedMoves(expenses: [Expense], recurring: [Recurring], account: Account?, now: Date = Date(), days: Int = 30,
+                  defaults: UserDefaults = .standard) -> [PlannedMove] {
     let cal = Calendar.current
     let from = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)) ?? now
     let end = cal.date(byAdding: .day, value: days + 1, to: cal.startOfDay(for: now)) ?? now
@@ -70,6 +71,10 @@ func plannedMoves(expenses: [Expense], recurring: [Recurring], account: Account?
         for d in monthlyDates(nextKey: a.salaryNextKey, day: a.salaryDay, until: end) where d >= from {
             out.append(PlannedMove(name: "Stipendio", date: d, amount: net, icon: "eurosign.circle"))
         }
+    } else if let a = account, defaults.double(forKey: turniSalaryKey) > 0,
+              let d = nextPayday(day: a.salaryDay, from: now), d >= from, d < end {
+        // Stipendio automatico spento: si usa la stima mandata da Turni.
+        out.append(PlannedMove(name: "Stipendio previsto (da Turni)", date: d, amount: defaults.double(forKey: turniSalaryKey), icon: "eurosign.circle"))
     }
     return out.sorted { $0.date < $1.date }
 }
